@@ -268,3 +268,76 @@ GitHub: [shravani28-18](https://github.com/shravani28-18)
 
 ### API Health Check
 https://pashuseva-ai.onrender.com/health
+
+
+## Production Notes
+
+PashuSeva includes production-oriented monitoring, response caching,
+input validation, and basic prompt-injection protection.
+
+### Performance and Usage ? Test Session
+
+The following values were observed during a local test session:
+
+| Metric | Observed Value |
+|---|---:|
+| API Requests | 5 |
+| Successful Requests | 5 |
+| Failed Requests | 0 |
+| Average API Latency | 2201.91 ms |
+| Cache Hit Rate | 25% |
+| Cache Entries | 2 |
+| Gemini Input Tokens | 2564 |
+| Gemini Output Tokens | 883 |
+| Total Gemini Tokens | 3447 |
+
+These are session-specific observations, not guaranteed production
+benchmarks. Results may vary depending on network conditions, model
+response time, cache state, and request complexity.
+
+### Reliability and Optimization
+
+- Response cache uses a 10-minute TTL.
+- Cache supports up to 100 entries with thread-safe access.
+- API question inputs are limited to 1000 characters.
+- Request monitoring tracks successful requests, failed requests,
+  average API latency, and Gemini token usage.
+- Prompt instructions treat user input and retrieved documents
+  as untrusted data.
+- Automated security tests verify that prompt-injection safety
+  instructions are included in the RAG prompt.
+
+### Monitoring Limitations
+
+- Metrics and cache statistics are stored in memory and reset
+  when the API process restarts.
+- Gemini token counts depend on usage metadata returned by the API.
+- Prompt-injection tests provide basic protection checks and do not
+  guarantee detection of every possible attack.
+- The observed performance values represent a small test session.
+
+
+## Problem Statement
+
+Small-scale dairy farmers need reliable information about animal feeding, vaccination, calf care, and common diseases.
+
+PashuSeva provides multilingual AI-powered guidance grounded in trusted NDDB reference documents.
+## System Architecture
+
+- Farmer interacts with the Streamlit multilingual interface.
+- FastAPI validates the question and checks the response cache.
+- On a cache miss, the RAG pipeline retrieves relevant NDDB content from ChromaDB.
+- Gemini generates a grounded answer with source citations.
+- Monitoring tracks API requests, latency and token usage.
+
+## Project Results
+
+- Local test API requests: 5
+- Successful requests: 5
+- Failed requests: 0
+- Average latency: 2201.91 ms
+- Cache hit rate: 25%
+- Total Gemini tokens: 3447
+- Automated tests passed: 26
+
+*These are local development test observations, not production benchmarks.*

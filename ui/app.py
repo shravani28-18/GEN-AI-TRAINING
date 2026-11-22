@@ -1,4 +1,4 @@
-
+﻿
 import json
 from datetime import datetime
 from pathlib import Path
@@ -9,12 +9,13 @@ import streamlit as st
 
 st.set_page_config(
     page_title="PashuSeva",
-    page_icon="🐄",
+    page_icon="ðŸ„",
     layout="wide"
 )
 import os
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000") + "/ask"
+METRICS_URL = API_URL.rsplit("/ask", 1)[0] + "/metrics"
 BASE_DIR = Path(__file__).resolve().parent.parent
 FEEDBACK_FILE = BASE_DIR / "data" / "feedback.json"
 
@@ -78,18 +79,18 @@ TEXT = {
         "guide": "NDDB आहार मार्गदर्शक उघडा",
         "chat": "तुमचा प्रश्न विचारा",
         "placeholder": "खाद्य, आजार, लसीकरण याबद्दल विचारा...",
-        "sources": "📚 संदर्भ",
+        "sources": "📚 संदर्भ स्रोत",
         "helpful": "👍 उपयुक्त",
         "not_helpful": "👎 उपयुक्त नाही",
         "thanks": "तुमच्या अभिप्रायाबद्दल धन्यवाद!",
         "thinking": "विचार करत आहे...",
-        "error": "Backend कनेक्शन झाले नाही. FastAPI चालू आहे का तपासा.",
+        "error": "Backend कनेक्शन अयशस्वी. FastAPI सुरू आहे का ते तपासा.",
         "no_answer": "उत्तर मिळाले नाही.",
         "range_note": "प्रत्यक्ष गरज जनावराचा प्रकार, वजन आणि दूध उत्पादनावर अवलंबून असते."
     },
     "हिंदी": {
         "title": "🐄 पशुसेवा",
-        "subtitle": "पशु देखभाल स्मार्ट सहायक",
+        "subtitle": "पशुओं की देखभाल के लिए स्मार्ट सहायक",
         "animal": "पशु चुनें",
         "animals": ["गाय", "भैंस", "बछड़ा"],
         "feed_title": "🥬 दैनिक चारा प्लेट",
@@ -112,7 +113,7 @@ TEXT = {
         "not_helpful": "👎 उपयोगी नहीं",
         "thanks": "आपकी प्रतिक्रिया के लिए धन्यवाद!",
         "thinking": "सोच रहा है...",
-        "error": "Backend से कनेक्शन नहीं हुआ। FastAPI चालू है या नहीं जांचें।",
+        "error": "Backend से कनेक्शन नहीं हुआ। जाँचें कि FastAPI चल रहा है या नहीं।",
         "no_answer": "कोई उत्तर प्राप्त नहीं हुआ।",
         "range_note": "वास्तविक आवश्यकता पशु के प्रकार, वजन और दूध उत्पादन पर निर्भर करती है।"
     }
@@ -120,7 +121,7 @@ TEXT = {
 
 # Language selector
 language = st.selectbox(
-    "Select Language / भाषा निवडा / भाषा चुनें",
+    "Select Language / \u092d\u093e\u0937\u093e \u0928\u093f\u0935\u0921\u093e / \u092d\u093e\u0937\u093e \u091a\u0941\u0928\u0947\u0902",
     ["English", "मराठी", "हिंदी"]
 )
 
@@ -242,6 +243,60 @@ st.link_button(
 
 st.divider()
 
+
+# Professional Analytics Dashboard
+st.divider()
+with st.expander("📊 PashuSeva Analytics Dashboard", expanded=False):
+    st.caption("Live API monitoring and usage statistics")
+
+    if st.button("🔄 Refresh Analytics"):
+        st.session_state["refresh_analytics"] = True
+
+    try:
+        metrics_response = requests.get(METRICS_URL, timeout=10)
+        metrics_response.raise_for_status()
+        metrics = metrics_response.json()
+
+        api_stats = metrics.get("api_requests", {})
+        cache_stats = metrics.get("cache", {})
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total API Requests", api_stats.get("total_requests", 0))
+        col2.metric("Successful Requests", api_stats.get("successful_requests", 0))
+        col3.metric("Failed Requests", api_stats.get("failed_requests", 0))
+
+        col4, col5, col6 = st.columns(3)
+
+        col4.metric("Average Latency", f"{api_stats.get('average_latency_ms', 0)} ms")
+        col5.metric("Cache Hit Rate", f"{cache_stats.get('hit_rate_percent', 0)}%")
+        col6.metric("Cache Entries", cache_stats.get("entries", 0))
+
+        st.subheader("Gemini Token Usage")
+
+        token_col1, token_col2, token_col3 = st.columns(3)
+        token_col1.metric("Input Tokens", api_stats.get("input_tokens", 0))
+        token_col2.metric("Output Tokens", api_stats.get("output_tokens", 0))
+        token_col3.metric("Total Tokens", api_stats.get("total_tokens", 0))
+
+        chart_data = {
+            "Request Type": ["Successful", "Failed", "Cache Hits", "Cache Misses"],
+            "Count": [
+                api_stats.get("successful_requests", 0),
+                api_stats.get("failed_requests", 0),
+                cache_stats.get("hits", 0),
+                cache_stats.get("misses", 0),
+            ],
+        }
+
+        st.subheader("Usage Overview")
+        st.bar_chart(chart_data, x="Request Type", y="Count")
+
+        st.caption("Metrics are in-memory and reset when the API process restarts.")
+
+    except requests.exceptions.RequestException:
+        st.warning("Analytics unavailable. Please check the API connection.")
+
 # Chat section
 st.subheader(t["chat"])
 
@@ -318,8 +373,8 @@ if question:
         try:
             language_instruction = {
                 "English": "Answer in English.",
-                "मराठी": "उत्तर मराठीत द्या.",
-                "हिंदी": "उत्तर हिंदी में दें."
+                "à¤®à¤°à¤¾à¤ à¥€": "à¤‰à¤¤à¥à¤¤à¤° à¤®à¤°à¤¾à¤ à¥€à¤¤ à¤¦à¥à¤¯à¤¾.",
+                "à¤¹à¤¿à¤‚à¤¦à¥€": "à¤‰à¤¤à¥à¤¤à¤° à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ à¤¦à¥‡à¤‚."
             }
 
             final_question = (
@@ -362,3 +417,5 @@ if question:
 
         except requests.exceptions.RequestException:
             st.error(t["error"])
+
+

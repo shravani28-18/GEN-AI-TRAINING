@@ -53,3 +53,55 @@ def test_ask_endpoint_rejects_empty_question():
     )
 
     assert response.status_code == 400
+
+def test_ask_endpoint_returns_cached_response(monkeypatch):
+    from app import main
+
+    main.response_cache.clear()
+
+    call_count = 0
+
+    def fake_answer_question(question):
+        nonlocal call_count
+        call_count += 1
+
+        return {
+            "answer": "Give dry and green fodder.",
+            "citations": [
+                {"source": "NDDB Handbook", "page": 5}
+            ],
+        }
+
+    monkeypatch.setattr(
+        main,
+        "answer_question",
+        fake_answer_question,
+    )
+
+    question = "How should I feed dairy animals?"
+
+    first_response = client.post(
+        "/ask",
+        json={"question": question},
+    )
+
+    second_response = client.post(
+        "/ask",
+        json={"question": question},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 200
+    assert first_response.json() == second_response.json()
+    assert call_count == 1
+
+    main.response_cache.clear()
+
+
+def test_ask_endpoint_rejects_oversized_question():
+    response = client.post(
+        "/ask",
+        json={"question": "a" * 1001},
+    )
+
+    assert response.status_code == 422

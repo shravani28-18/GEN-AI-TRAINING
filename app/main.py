@@ -1,12 +1,16 @@
-
+﻿
+import hashlib
 import json
 from pathlib import Path
+from time import perf_counter
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
 
+from app.cache import response_cache
 from app.graph import run_graph
 from app.llm import generate_response
+from app.monitoring import request_monitor
 from app.rag import answer_question
 from app.smart_search import search_records
 from app.vectorstore import search_similar
@@ -25,6 +29,20 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+
+@app.middleware("http")
+async def monitor_requests(request: Request, call_next):
+    start_time = perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        latency_ms = (perf_counter() - start_time) * 1000
+        request_monitor.record_request(status_code, latency_ms)
 
 # Load records from JSON
 def load_data():
@@ -117,15 +135,15 @@ def semantic_search_api(q: str, top_k: int = 5):
 
 # Question Request Model
 class QuestionRequest(BaseModel):
-    question: str
+    question: str = Field(max_length=1000)
 
 
 # Chat Request Model
 class ChatRequest(BaseModel):
-    question: str
+    question: str = Field(max_length=1000)
 
 class AgentRequest(BaseModel):
-    question: str
+    question: str = Field(max_length=1000)
     animal_profile: dict | None = None
     approved: bool = False
     thread_id: str = "pashuseva-user"
@@ -254,18 +272,38 @@ def ask_api(request: QuestionRequest):
         )
 
     try:
+        cache_key = hashlib.sha256(
+            question.casefold().encode("utf-8")
+        ).hexdigest()
+
+        cached_result = response_cache.get(cache_key)
+
+        if cached_result is not None:
+            print("RAG response cache hit")
+            return json.loads(cached_result)
+
         result = answer_question(question)
-        return {
+
+        response_data = {
             "question": question,
             **result
         }
-    except Exception as error:  # noqa: BLE001
-        print(f"RAG error: {error}")
+
+        response_cache.set(
+            cache_key,
+            json.dumps(response_data, ensure_ascii=False)
+        )
+
+        return response_data
+
+    except Exception:  # noqa: BLE001
+        print("RAG request failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to generate an answer. Please try again."
         )
-    
+
+
 # LangGraph Agent API
 @app.post("/agent")
 def agent_api(request: AgentRequest):
@@ -301,3 +339,14 @@ def agent_api(request: AgentRequest):
             status_code=500,
             detail="Agent failed. Please try again."
         )
+
+
+
+
+# API Monitoring Metrics
+@app.get("/metrics")
+def get_metrics():
+    return {
+        "api_requests": request_monitor.stats(),
+        "cache": response_cache.stats()
+    }
