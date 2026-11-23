@@ -311,7 +311,10 @@ for i, message in enumerate(st.session_state.messages):
         if message.get("citations"):
             with st.expander(t["sources"]):
                 for citation in message["citations"]:
-                    st.write(citation)
+                    source = str(citation.get("source", "Unknown source"))
+                    source_name = source.replace("\\", "/").rsplit("/", 1)[-1]
+                    page = citation.get("page", "Unknown")
+                    st.markdown(f"- **{source_name}** - Page {page}")
 
         if message["role"] == "assistant" and message.get("feedback") is None:
             col1, col2 = st.columns(2)
@@ -373,8 +376,8 @@ if question:
         try:
             language_instruction = {
                 "English": "Answer in English.",
-                "à¤®à¤°à¤¾à¤ à¥€": "à¤‰à¤¤à¥à¤¤à¤° à¤®à¤°à¤¾à¤ à¥€à¤¤ à¤¦à¥à¤¯à¤¾.",
-                "à¤¹à¤¿à¤‚à¤¦à¥€": "à¤‰à¤¤à¥à¤¤à¤° à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ à¤¦à¥‡à¤‚."
+                "\u092e\u0930\u093e\u0920\u0940": "\u0915\u0943\u092a\u092f\u093e \u092e\u0930\u093e\u0920\u0940\u0924 \u0909\u0924\u094d\u0924\u0930 \u0926\u094d\u092f\u093e.",
+                "\u0939\u093f\u0902\u0926\u0940": "\u0915\u0943\u092a\u092f\u093e \u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u0909\u0924\u094d\u0924\u0930 \u0926\u0947\u0902."
             }
 
             final_question = (
@@ -405,7 +408,10 @@ if question:
             if citations:
                 with st.expander(t["sources"]):
                     for citation in citations:
-                        st.write(citation)
+                        source = str(citation.get("source", "Unknown source"))
+                        source_name = source.replace("\\", "/").rsplit("/", 1)[-1]
+                        page = citation.get("page", "Unknown")
+                        st.markdown(f"- **{source_name}** - Page {page}")
 
             st.session_state.messages.append({
                 "role": "assistant",

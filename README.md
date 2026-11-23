@@ -330,6 +330,22 @@ PashuSeva provides multilingual AI-powered guidance grounded in trusted NDDB ref
 - Gemini generates a grounded answer with source citations.
 - Monitoring tracks API requests, latency and token usage.
 
+## Evaluation and Document Validation
+
+### Day 8 Retrieval Evaluation
+- The planned retrieval configuration comparison could not be completed.
+- Gemini free-tier embedding quota was exhausted during evaluation.
+- No evaluation scores or winning configuration are claimed.
+- The evaluation should be rerun when embedding quota becomes available.
+
+### PDF Extraction and OCR Limitations
+- Text extraction was tested on the NDDB Handbook and Animal Nutrition booklet.
+- Embedded image extraction was tested; 408 images were detected across 93 checked NDDB Handbook pages.
+- NDDB Handbook pages 16 and 26 were visually inspected.
+- OCR accuracy on scanned pages has not been validated. Tesseract OCR was not installed during testing.
+- Visual inspection of two pages does not establish that all PDF tables or scanned pages were verified.
+- Missing or unsupported quantities, including calf-feeding amounts, must not be guessed.
+
 ## Project Results
 
 | Metric | Observed Result |
@@ -343,6 +359,15 @@ PashuSeva provides multilingual AI-powered guidance grounded in trusted NDDB ref
 | Gemini Input Tokens | 2564 |
 | Gemini Output Tokens | 883 |
 | Total Gemini Tokens | 3447 |
-| Automated Tests Passed | 26 |
+| Automated Tests Passed | 30 |
 
 *These are local development test observations, not production benchmarks. Results may vary by environment and workload.*
+
+## Demo Video
+
+Watch the PashuSeva project demonstration:
+
+[Watch PashuSeva Demo](https://youtu.be/dW5XH8QHmOY)
+
+The demo showcases multilingual support in English, Hindi, and Marathi,
+AI-powered animal-care answers, and source/page citations.

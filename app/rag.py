@@ -1,9 +1,48 @@
 ﻿
 import json
+import re
 from pathlib import Path
 
 from app.llm import generate_response
 from app.vectorstore import search_similar
+
+
+def translate_search_query(question: str, language: str) -> str:
+    """Translate Marathi/Hindi questions into English for retrieval."""
+
+    if language == "English":
+        return question
+
+    prompt = f"""
+Translate this {language} animal-care question into a short,
+accurate English search query.
+
+Rules:
+- Translate only; do not answer the question.
+- Preserve the animal, topic, quantities and time references.
+- Return only the English search query.
+- Do not add information that is not in the question.
+
+Question:
+{question}
+"""
+
+    try:
+        translated = generate_response(prompt).strip()
+        translated = " ".join(translated.split())
+
+        if (
+            len(translated) < 3
+            or len(translated) > 300
+            or sum(ch.isascii() and ch.isalpha() for ch in translated) < 3
+        ):
+            return question
+
+        return translated
+
+    except (TimeoutError, ConnectionError, OSError, ValueError, RuntimeError):
+        return question
+
 
 
 def answer_question(question: str, top_k: int = 5):
@@ -19,9 +58,9 @@ def answer_question(question: str, top_k: int = 5):
     language = "English"
     actual_question = question
 
-    if question.startswith("à¤‰à¤¤à¥à¤¤à¤° à¤®à¤°à¤¾à¤ à¥€à¤¤ à¤¦à¥à¤¯à¤¾."):
+    if question.startswith("\u0915\u0943\u092a\u092f\u093e \u092e\u0930\u093e\u0920\u0940\u0924 \u0909\u0924\u094d\u0924\u0930 \u0926\u094d\u092f\u093e."):
         language = "Marathi"
-    elif question.startswith("à¤‰à¤¤à¥à¤¤à¤° à¤¹à¤¿à¤‚à¤¦à¥€ à¤®à¥‡à¤‚ à¤¦à¥‡à¤‚."):
+    elif question.startswith("\u0915\u0943\u092a\u092f\u093e \u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u0909\u0924\u094d\u0924\u0930 \u0926\u0947\u0902."):
         language = "Hindi"
     elif question.startswith("Answer in English."):
         language = "English"
@@ -54,7 +93,8 @@ def answer_question(question: str, top_k: int = 5):
             }
 
     # Search relevant document chunks
-    results = search_similar(actual_question, top_k)
+    retrieval_question = translate_search_query(actual_question, language)
+    results = search_similar(retrieval_question, top_k)
 
     if not results:
         return {
@@ -125,8 +165,33 @@ Document context:
     if not answer:
         answer = "I don't know."
 
+    # Keep only sources explicitly cited in the generated answer.
+    if answer.casefold().strip() in {"i don't know", "i don't know."}:
+        citations = []
+    else:
+        cited_numbers = set()
+        matches = re.findall(
+            r"Source\s+(\d+)",
+            answer,
+            flags=re.IGNORECASE,
+        )
+
+        cited_numbers.update(int(number) for number in matches)
+
+        citations = []
+        for number in sorted(cited_numbers):
+            if 1 <= number <= len(results):
+                metadata = results[number - 1].get("metadata", {})
+                citation = {
+                    "source": metadata.get("source", "Unknown source"),
+                    "page": metadata.get("page", "Unknown"),
+                }
+                if citation not in citations:
+                    citations.append(citation)
+
     return {
         "answer": answer,
         "citations": citations
     }
+
 
