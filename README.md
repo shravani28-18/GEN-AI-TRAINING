@@ -332,12 +332,17 @@ PashuSeva provides multilingual AI-powered guidance grounded in trusted NDDB ref
 
 ## Project Results
 
-- Local test API requests: 5
-- Successful requests: 5
-- Failed requests: 0
-- Average latency: 2201.91 ms
-- Cache hit rate: 25%
-- Total Gemini tokens: 3447
-- Automated tests passed: 26
+| Metric | Observed Result |
+|---|---:|
+| Local API Requests | 5 |
+| Successful Requests | 5 |
+| Failed Requests | 0 |
+| Average API Latency | 2201.91 ms |
+| Cache Hit Rate | 25% |
+| Cache Entries | 2 |
+| Gemini Input Tokens | 2564 |
+| Gemini Output Tokens | 883 |
+| Total Gemini Tokens | 3447 |
+| Automated Tests Passed | 26 |
 
-*These are local development test observations, not production benchmarks.*
+*These are local development test observations, not production benchmarks. Results may vary by environment and workload.*
